@@ -17,7 +17,7 @@
 ```javascript
 allow read, write: if request.auth != null;
 ```
-
+Commit changes
 ### 3. Authentication
 - ✅ 이메일/비밀번호 인증 활성화
 
