@@ -1,0 +1,3822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>업무 학습 플랫폼</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%235B63D3'/><path d='M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z' fill='white'/><circle cx='12' cy='12' r='2' fill='white'/></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #5B63D3;
+            --primary-dark: #4A52C4;
+            --primary-light: #E8E9FA;
+            --secondary: #00C2A8;
+            --secondary-light: #E0F7F4;
+            --danger: #FF5C5C;
+            --danger-light: #FFE8E8;
+            --warning: #FFB341;
+            --warning-light: #FFF4E5;
+            --dark: #1A1D2E;
+            --gray-900: #2D3142;
+            --gray-800: #4F5268;
+            --gray-700: #6B6E82;
+            --gray-600: #9597A8;
+            --gray-500: #C5C7D3;
+            --gray-400: #E0E2EB;
+            --gray-300: #F0F1F7;
+            --gray-200: #F7F8FC;
+            --white: #FFFFFF;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.08);
+            --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.1);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--gray-200);
+            color: var(--gray-900);
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        /* 로그인/회원가입 */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        }
+
+        .auth-card {
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            padding: 48px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .auth-logo {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+
+        .auth-logo svg {
+            width: 80px;
+            height: 80px;
+        }
+
+        .auth-card h2 {
+            color: var(--dark);
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .auth-card p {
+            color: var(--gray-600);
+            text-align: center;
+            margin-bottom: 32px;
+            font-size: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--gray-800);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--gray-400);
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            transition: all 0.2s;
+            font-family: inherit;
+            background: var(--white);
+            color: var(--gray-900);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--gray-300);
+            color: var(--gray-800);
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-400);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: var(--danger-light);
+            color: var(--danger);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid var(--danger);
+        }
+
+        .success-message {
+            background: var(--secondary-light);
+            color: var(--secondary);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        /* 대시보드 */
+        .dashboard {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--white);
+            box-shadow: var(--shadow-md);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 32px 24px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+        }
+
+        .sidebar-logo {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo svg {
+            width: 60px;
+            height: 60px;
+        }
+
+        .sidebar-header h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .sidebar-menu {
+            padding: 16px 0;
+        }
+
+        .menu-item {
+            padding: 12px 24px;
+            color: var(--gray-700);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .menu-item svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--gray-600);
+            transition: fill 0.2s;
+        }
+
+        .menu-item:hover {
+            background: var(--gray-200);
+            color: var(--primary);
+        }
+
+        .menu-item:hover svg {
+            fill: var(--primary);
+        }
+
+        .menu-item.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-right: 3px solid var(--primary);
+        }
+
+        .menu-item.active svg {
+            fill: var(--primary);
+        }
+
+        .menu-divider {
+            border-top: 1px solid var(--gray-300);
+            margin: 12px 24px;
+        }
+
+        .logout-btn {
+            margin: 20px 24px;
+            padding: 12px;
+            background: var(--danger);
+            color: var(--white);
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .logout-btn:hover {
+            background: #E54545;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .logout-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--white);
+        }
+
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+            padding: 32px;
+            width: calc(100% - 280px);
+        }
+
+        .content-header {
+            background: var(--white);
+            padding: 28px 32px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .content-header h2 {
+            color: var(--dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .content-header p {
+            color: var(--gray-600);
+            font-size: 14px;
+        }
+
+        .content-body {
+            background: var(--white);
+            padding: 32px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* 카드 */
+        .card {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-300);
+        }
+
+        .card h3 {
+            color: var(--dark);
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* 문제 리스트 */
+        .question-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .question-item {
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            transition: all 0.2s;
+            background: var(--white);
+        }
+
+        .question-item:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .question-item h4 {
+            color: var(--dark);
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .question-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .badge-multiple {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .badge-short {
+            background: var(--warning-light);
+            color: var(--warning);
+        }
+
+        /* 이미지 업로드 */
+        .image-upload-area {
+            border: 3px dashed var(--gray-400);
+            border-radius: var(--radius-md);
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--gray-200);
+        }
+
+        .image-upload-area:hover,
+        .image-upload-area.dragover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .image-upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: var(--white);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-upload-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: var(--gray-600);
+        }
+
+        .image-preview {
+            margin-top: 20px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .image-preview-remove {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--danger);
+            color: var(--white);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-preview-remove svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--white);
+        }
+
+        /* 옵션 */
+        .options-container {
+            margin-top: 20px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 16px;
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            transition: all 0.2s;
+            background: var(--white);
+        }
+
+        .option-item:hover {
+            background: var(--gray-200);
+            border-color: var(--primary);
+        }
+
+        .option-item input[type="radio"],
+        .option-item input[type="checkbox"] {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .option-item label {
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 12px;
+            min-width: 50px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .option-text-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--gray-400);
+            border-radius: var(--radius-sm);
+        }
+
+        /* 체크박스 그룹 */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: var(--warning-light);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--warning);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            accent-color: var(--warning);
+        }
+
+        .checkbox-group label {
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        /* 답안 */
+        .answer-input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--gray-400);
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            margin-top: 20px;
+            transition: all 0.2s;
+        }
+
+        .answer-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .answer-result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            font-weight: 500;
+        }
+
+        .answer-correct {
+            background: var(--secondary-light);
+            color: var(--secondary);
+            border: 2px solid var(--secondary);
+        }
+
+        .answer-wrong {
+            background: var(--danger-light);
+            color: var(--danger);
+            border: 2px solid var(--danger);
+        }
+
+        /* 테이블 */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-300);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--gray-200);
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-800);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--gray-300);
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: var(--gray-200);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 버튼 그룹 */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-edit {
+            background: var(--warning);
+            color: var(--white);
+        }
+
+        .btn-edit:hover {
+            background: #EFA230;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: var(--white);
+        }
+
+        .btn-delete:hover {
+            background: #E54545;
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background: #00B097;
+            transform: translateY(-1px);
+        }
+
+        /* 시험 결과 */
+        .exam-result-header {
+            text-align: center;
+            padding: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            border-radius: var(--radius-lg);
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .exam-result-score {
+            font-size: 64px;
+            font-weight: 800;
+            margin: 20px 0;
+        }
+
+        .exam-result-item {
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            margin-bottom: 16px;
+            background: var(--white);
+        }
+
+        .exam-result-item.correct {
+            border-color: var(--secondary);
+            background: var(--secondary-light);
+        }
+
+        .exam-result-item.wrong {
+            border-color: var(--danger);
+            background: var(--danger-light);
+        }
+
+        .exam-result-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .result-icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        .exam-answer-section {
+            margin-top: 16px;
+            padding: 16px;
+            background: var(--white);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--gray-300);
+        }
+
+        /* 타이머 */
+        .timer-container {
+            position: fixed;
+            top: 32px;
+            right: 32px;
+            background: var(--white);
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            z-index: 999;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            border: 2px solid var(--primary-light);
+        }
+
+        .timer-container.warning {
+            background: var(--warning-light);
+            color: var(--warning);
+            border-color: var(--warning);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* 모바일 메뉴 */
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 1100;
+            background: var(--white);
+            border: 2px solid var(--primary);
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mobile-menu-btn:active {
+            transform: scale(0.95);
+            box-shadow: var(--shadow-md);
+        }
+
+        .mobile-menu-btn svg {
+            width: 26px;
+            height: 26px;
+            fill: var(--primary);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 빈 상태 */
+        .empty-state {
+            text-align: center;
+            padding: 64px 20px;
+            color: var(--gray-600);
+        }
+
+        .empty-state-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 24px;
+            background: var(--gray-200);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty-state-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--gray-500);
+        }
+
+        /* 모달 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .modal {
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .modal h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .modal-buttons .btn {
+            width: auto;
+            flex: 1;
+        }
+
+        /* 라디오/체크박스 그룹 */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .radio-option:hover {
+            background: var(--gray-200);
+            border-color: var(--primary);
+        }
+        
+        .radio-option input[type="radio"]:checked ~ label,
+        .radio-option:has(input[type="radio"]:checked) {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+
+        .radio-option input {
+            margin-right: 12px;
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+            pointer-events: none;
+        }
+
+        .radio-option label {
+            cursor: pointer;
+            font-weight: 500;
+            flex: 1;
+            pointer-events: none;
+        }
+
+        /* 반응형 */
+        @media (max-width: 768px) {
+            body {
+                overflow-x: hidden;
+            }
+
+            .mobile-menu-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                z-index: 1001;
+            }
+
+            .sidebar {
+                width: 280px;
+                max-width: 85vw;
+                transform: translateX(-100%);
+                left: 0;
+                top: 0;
+                position: fixed;
+                height: 100vh;
+                overflow-y: auto;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                z-index: 999;
+            }
+
+            .sidebar-overlay.active {
+                display: block;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 88px 16px 40px;
+                min-height: 100vh;
+            }
+
+            .timer-container {
+                position: fixed;
+                top: 20px;
+                right: 80px;
+                font-size: 16px;
+                padding: 10px 16px;
+                z-index: 1000;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .auth-card {
+                padding: 32px 24px;
+            }
+
+            .content-header {
+                padding: 16px;
+                margin: 0;
+            }
+
+            .content-body {
+                padding: 16px;
+                margin: 0;
+            }
+
+            .card {
+                padding: 16px;
+                margin-bottom: 16px;
+            }
+
+            .modal-content {
+                width: 95%;
+                max-width: 400px;
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            .exam-result-header {
+                padding: 24px 16px;
+            }
+
+            .exam-result-score {
+                font-size: 42px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            .form-group input,
+            .form-group textarea,
+            .form-group select {
+                font-size: 16px;
+                padding: 12px;
+            }
+
+            .btn {
+                padding: 12px 20px;
+                font-size: 15px;
+                width: 100%;
+            }
+
+            .btn-group .btn {
+                width: 100%;
+                margin: 8px 0;
+            }
+
+            .image-upload-area {
+                padding: 24px;
+            }
+
+            .question-card,
+            .exam-result-item {
+                padding: 16px;
+                margin-bottom: 12px;
+            }
+
+            table {
+                font-size: 14px;
+            }
+
+            th, td {
+                padding: 10px 8px;
+            }
+
+            .auth-card {
+                padding: 24px 16px;
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 로그인 화면 -->
+<div id="loginPage" class="auth-container">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <svg viewBox="0 0 24 24" width="80" height="80" style="filter: drop-shadow(0 2px 8px rgba(91, 99, 211, 0.3));">
+                <rect width="24" height="24" rx="5" fill="#5B63D3"/>
+                <path d="M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" fill="white"/>
+                <circle cx="12" cy="12" r="2" fill="white"/>
+            </svg>
+        </div>
+        <h2>업무 학습 플랫폼</h2>
+        <p>로그인하여 시작하세요</p>
+        
+        <div id="loginError" class="error-message hidden"></div>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label>아이디</label>
+                <input type="text" id="loginUsername" required>
+            </div>
+            <div class="form-group">
+                <label>비밀번호</label>
+                <input type="password" id="loginPassword" required>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M10 17l5-5-5-5v10z"/></svg>
+                로그인
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="showRegisterPage()">회원가입</button>
+        </form>
+    </div>
+</div>
+
+<!-- 회원가입 화면 -->
+<div id="registerPage" class="auth-container hidden">
+    <div class="auth-card">
+        <div id="registerContent">
+            <div class="auth-logo">
+                <svg viewBox="0 0 24 24" width="80" height="80" style="filter: drop-shadow(0 2px 8px rgba(91, 99, 211, 0.3));">
+                    <rect width="24" height="24" rx="5" fill="#5B63D3"/>
+                    <path d="M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" fill="white"/>
+                    <circle cx="12" cy="12" r="2" fill="white"/>
+                </svg>
+            </div>
+            <h2>회원가입</h2>
+            <p>새 계정을 만드세요</p>
+            
+            <div id="registerError" class="error-message hidden"></div>
+            <div id="registerSuccess" class="success-message hidden"></div>
+            
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>아이디</label>
+                    <input type="text" id="registerUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>비밀번호</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>계정 유형</label>
+                    <select id="registerRole" required>
+                        <option value="learner">학습자</option>
+                        <option value="admin">관리자</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">가입하기</button>
+                <button type="button" class="btn btn-secondary" onclick="showLoginPage()">로그인으로 돌아가기</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 대시보드 -->
+<div id="dashboardPage" class="dashboard hidden">
+    <button class="mobile-menu-btn" onclick="toggleSidebar()">
+        <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+    </button>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 24 24" width="60" height="60">
+                    <rect width="24" height="24" rx="5" fill="rgba(255, 255, 255, 0.9)"/>
+                    <path d="M12 6c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z" fill="#5B63D3"/>
+                    <circle cx="12" cy="12" r="2" fill="#5B63D3"/>
+                </svg>
+            </div>
+            <h3 id="dashboardUserName">사용자</h3>
+            <p id="dashboardUserRole">역할</p>
+        </div>
+        <div class="sidebar-menu" id="sidebarMenu"></div>
+        <button class="logout-btn" onclick="logout()">
+            <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+            로그아웃
+        </button>
+    </div>
+    
+    <div class="main-content">
+        <div class="content-header">
+            <h2 id="contentTitle">대시보드</h2>
+            <p id="contentDescription">환영합니다!</p>
+        </div>
+        <div class="content-body" id="contentBody"></div>
+    </div>
+</div>
+
+<script>
+// SVG 아이콘 정의
+const ICONS = {
+    edit: '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+    delete: '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    image: '<svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>',
+    document: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>',
+    folder: '<svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>',
+    people: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>',
+    school: '<svg viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>',
+    quiz: '<svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>',
+    assignment: '<svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>',
+    chart: '<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>'
+};
+
+// ==========================================
+// Firebase 설정 및 초기화
+// ==========================================
+const firebaseConfig = {
+    apiKey: "AIzaSyCFqf65PFxcJp0irg_jdqP2apG4AbpNphM",
+    authDomain: "learning-platform-860a9.firebaseapp.com",
+    projectId: "learning-platform-860a9",
+    storageBucket: "learning-platform-860a9.firebasestorage.app",
+    messagingSenderId: "689831258884",
+    appId: "1:689831258884:web:a5f30c1cc44f91ad9bfe51"
+};
+
+// Firebase 초기화
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+console.log('🔥 Firebase 초기화 완료');
+
+// ==========================================
+// 전역 변수
+// ==========================================
+let currentUser = null;
+let allQuestions = [];
+let allUsers = [];
+let allResults = [];
+let examTimer = null;
+let examTimeLeft = 0;
+let uploadedImageBase64 = null;
+let askedQuestionIds = [];
+
+// 전역 변수를 window 객체에도 할당
+window.examTimer = examTimer;
+window.examTimeLeft = examTimeLeft;
+
+// 초기화
+async function init() {
+    console.log('🚀 init() 호출');
+    
+    // Firebase Auth 상태 확인
+    auth.onAuthStateChanged(async (firebaseUser) => {
+        if (firebaseUser) {
+            // Firebase에서 사용자 정보 가져오기
+            const userDoc = await db.collection('users').doc(firebaseUser.uid).get();
+            if (userDoc.exists) {
+                currentUser = { uid: firebaseUser.uid, ...userDoc.data() };
+                await loadData();
+                showDashboard();
+            } else {
+                // 사용자 문서가 없으면 로그아웃
+                await auth.signOut();
+                showLoginPage();
+            }
+        } else {
+            // 로그인되지 않음
+            await initDefaultData();
+            showLoginPage();
+        }
+    });
+}
+
+// 기본 데이터 초기화 (최초 실행 시)
+async function initDefaultData() {
+    const usersSnapshot = await db.collection('users').limit(1).get();
+    if (usersSnapshot.empty) {
+        console.log('📦 기본 사용자 생성 중...');
+        
+        // 기본 관리자 계정 생성
+        try {
+            const adminAuth = await auth.createUserWithEmailAndPassword('admin@example.com', '1234');
+            await db.collection('users').doc(adminAuth.user.uid).set({
+                username: 'admin',
+                email: 'admin@example.com',
+                role: 'admin',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            console.log('✅ 관리자 계정 생성 완료');
+        } catch (error) {
+            console.log('⚠️ 관리자 계정 이미 존재:', error.message);
+        }
+        
+        // 기본 학습자 계정 생성
+        try {
+            const testAuth = await auth.createUserWithEmailAndPassword('test@example.com', '1234');
+            await db.collection('users').doc(testAuth.user.uid).set({
+                username: 'test',
+                email: 'test@example.com',
+                role: 'learner',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            console.log('✅ 학습자 계정 생성 완료');
+        } catch (error) {
+            console.log('⚠️ 학습자 계정 이미 존재:', error.message);
+        }
+        
+        // 샘플 문제 추가
+        const questionsSnapshot = await db.collection('questions').limit(1).get();
+        if (questionsSnapshot.empty) {
+            await db.collection('questions').add({
+                title: 'JavaScript의 기본 데이터 타입이 아닌 것은?',
+                content: 'JavaScript에서 기본 데이터 타입(Primitive Type)으로 분류되지 않는 것을 고르세요.',
+                type: 'multiple',
+                options: ['String', 'Number', 'Array', 'Boolean'],
+                correctAnswer: ['Array'],
+                isMultipleAnswer: false,
+                category: 'JavaScript',
+                imageUrl: '',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            console.log('✅ 샘플 문제 생성 완료');
+        }
+    }
+}
+
+// 데이터 로드 (Firebase에서)
+async function loadData() {
+    try {
+        // 문제 로드
+        const questionsSnapshot = await db.collection('questions').orderBy('createdAt', 'desc').get();
+        allQuestions = questionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        // 사용자 로드 (관리자만)
+        if (currentUser && currentUser.role === 'admin') {
+            const usersSnapshot = await db.collection('users').get();
+            allUsers = usersSnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
+        }
+        
+        // 결과 로드 (내 결과 또는 전체 결과)
+        let resultsQuery = db.collection('results').orderBy('submittedAt', 'desc');
+        if (currentUser && currentUser.role !== 'admin') {
+            resultsQuery = resultsQuery.where('userId', '==', currentUser.uid);
+        }
+        const resultsSnapshot = await resultsQuery.get();
+        allResults = resultsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        console.log(`✅ 데이터 로드 완료: 문제 ${allQuestions.length}개, 결과 ${allResults.length}개`);
+    } catch (error) {
+        console.error('❌ 데이터 로드 실패:', error);
+    }
+}
+
+// 데이터 저장 함수는 더 이상 필요 없음 (각 함수에서 직접 Firebase에 저장)
+
+// 카테고리 목록
+function getAllCategories() {
+    const categories = [...new Set(allQuestions.map(q => q.category).filter(c => c && c !== '카테고리없음'))];
+    return categories.sort();
+}
+
+// 페이지 전환
+function showLoginPage() {
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('registerPage').classList.add('hidden');
+    document.getElementById('dashboardPage').classList.add('hidden');
+}
+
+function showRegisterPage() {
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('registerPage').classList.remove('hidden');
+    document.getElementById('dashboardPage').classList.add('hidden');
+}
+
+function showDashboard() {
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('registerPage').classList.add('hidden');
+    document.getElementById('dashboardPage').classList.remove('hidden');
+    
+    document.getElementById('dashboardUserName').textContent = currentUser.username;
+    document.getElementById('dashboardUserRole').textContent = currentUser.role === 'admin' ? '관리자' : '학습자';
+    
+    createMenu();
+    
+    if (currentUser.role === 'admin') {
+        showCreateQuestion();
+    } else {
+        showRandomLearning();
+    }
+}
+
+// 로그인
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('loginUsername').value;
+    const password = document.getElementById('loginPassword').value;
+    
+    try {
+        // username을 이메일 형식으로 변환 (Firebase Auth는 이메일 필요)
+        const email = `${username}@example.com`;
+        await auth.signInWithEmailAndPassword(email, password);
+        // onAuthStateChanged에서 자동으로 showDashboard() 호출됨
+    } catch (error) {
+        console.error('로그인 실패:', error);
+        showError('loginError', '아이디 또는 비밀번호가 올바르지 않습니다');
+    }
+});
+
+// 회원가입
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('registerUsername').value;
+    const password = document.getElementById('registerPassword').value;
+    const role = document.getElementById('registerRole').value;
+    
+    try {
+        // 중복 체크
+        const usersSnapshot = await db.collection('users').where('username', '==', username).get();
+        if (!usersSnapshot.empty) {
+            showError('registerError', '이미 존재하는 아이디입니다');
+            return;
+        }
+        
+        // Firebase Authentication 계정 생성
+        const email = `${username}@example.com`;
+        const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+        
+        // Firestore에 사용자 정보 저장
+        await db.collection('users').doc(userCredential.user.uid).set({
+            username,
+            email,
+            role,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        
+        showSuccess('registerSuccess', '회원가입이 완료되었습니다!');
+        
+        setTimeout(() => {
+            showLoginPage();
+        }, 1500);
+    } catch (error) {
+        console.error('회원가입 실패:', error);
+        if (error.code === 'auth/email-already-in-use') {
+            showError('registerError', '이미 존재하는 아이디입니다');
+        } else if (error.code === 'auth/weak-password') {
+            showError('registerError', '비밀번호는 최소 6자 이상이어야 합니다');
+        } else {
+            showError('registerError', '회원가입에 실패했습니다');
+        }
+    }
+});
+
+// 로그아웃
+async function logout() {
+    if (confirm('로그아웃 하시겠습니까?')) {
+        try {
+            await auth.signOut();
+            currentUser = null;
+            showLoginPage();
+        } catch (error) {
+            console.error('로그아웃 실패:', error);
+            alert('로그아웃에 실패했습니다');
+        }
+    }
+}
+
+// 메시지
+function showError(elementId, message) {
+    const element = document.getElementById(elementId);
+    element.textContent = message;
+    element.classList.remove('hidden');
+    setTimeout(() => element.classList.add('hidden'), 3000);
+}
+
+function showSuccess(elementId, message) {
+    const element = document.getElementById(elementId);
+    element.textContent = message;
+    element.classList.remove('hidden');
+    setTimeout(() => element.classList.add('hidden'), 3000);
+}
+
+// 메뉴 생성
+function createMenu() {
+    console.log('🎯 createMenu 호출됨');
+    const menuContainer = document.getElementById('sidebarMenu');
+    console.log('📋 menuContainer:', menuContainer);
+    console.log('👤 currentUser:', currentUser);
+    
+    if (currentUser.role === 'admin') {
+        menuContainer.innerHTML = `
+            <div class="menu-item" data-action="showCreateQuestion">
+                ${ICONS.quiz}
+                <span>문제 출제</span>
+            </div>
+            <div class="menu-item" data-action="showQuestionList">
+                ${ICONS.document}
+                <span>문제 목록</span>
+            </div>
+            <div class="menu-item" data-action="showGrading">
+                ${ICONS.assignment}
+                <span>채점하기</span>
+            </div>
+            <div class="menu-item" data-action="showCategoryManagement">
+                ${ICONS.folder}
+                <span>카테고리 관리</span>
+            </div>
+            <div class="menu-item" data-action="showUserManagement">
+                ${ICONS.people}
+                <span>회원 관리</span>
+            </div>
+        `;
+    } else {
+        let menuHTML = `
+            <div class="menu-item" data-action="showRandomLearning">
+                ${ICONS.school}
+                <span>랜덤 학습</span>
+            </div>
+            <div class="menu-item" data-action="showFullExamOptions">
+                ${ICONS.quiz}
+                <span>전체 시험</span>
+            </div>
+            <div class="menu-item" data-action="showMyScores">
+                ${ICONS.chart}
+                <span>내 성적</span>
+            </div>
+        `;
+        
+        const categories = getAllCategories();
+        if (categories.length > 0) {
+            menuHTML += '<div class="menu-divider"></div>';
+            categories.forEach(category => {
+                menuHTML += `
+                    <div class="menu-item" data-action="showCategoryOptions" data-param="${category}">
+                        ${ICONS.folder}
+                        <span>${category}</span>
+                    </div>
+                `;
+            });
+        }
+        
+        menuContainer.innerHTML = menuHTML;
+    }
+    
+    // addEventListener로 이벤트 바인딩
+    const menuItems = document.querySelectorAll('.menu-item');
+    menuItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const action = this.getAttribute('data-action');
+            const param = this.getAttribute('data-param');
+            
+            console.log('🖱️ 메뉴 클릭됨:', action, param || '');
+            
+            // 모바일에서 사이드바 닫기
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            if (sidebar && sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+            }
+            if (overlay && overlay.classList.contains('active')) {
+                overlay.classList.remove('active');
+            }
+            
+            if (window[action]) {
+                try {
+                    if (param) {
+                        window[action](param);
+                    } else {
+                        window[action]();
+                    }
+                    console.log('✅ 함수 실행 완료:', action);
+                } catch (error) {
+                    console.error('❌ 함수 실행 오류:', error);
+                }
+            } else {
+                console.error('❌ 함수를 찾을 수 없음:', action);
+            }
+        });
+    });
+    
+    console.log('✅ createMenu 완료, 메뉴 HTML 생성 및 이벤트 바인딩됨');
+    console.log('🖱️ 메뉴 아이템 수:', menuItems.length);
+}
+
+function addMenuItem(text, action, iconSvg, param) {
+    // 이 함수는 더 이상 사용하지 않음
+    // createMenu()가 직접 HTML을 생성함
+}
+
+function toggleSidebar() {
+    document.querySelector('.sidebar').classList.toggle('active');
+    document.querySelector('.sidebar-overlay').classList.toggle('active');
+}
+
+// ==================== 모달 ====================
+function showModal(title, content, buttons) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.onclick = (e) => {
+        if (e.target === overlay) {
+            overlay.remove();
+        }
+    };
+    
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <h3>${title}</h3>
+        <div>${content}</div>
+        <div class="modal-buttons">${buttons}</div>
+    `;
+    
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    return overlay;
+}
+
+// ==================== 학습자 기능 ====================
+
+// 전체 시험 옵션
+function showFullExamOptions() {
+    console.log('📝 showFullExamOptions 호출됨');
+    if (allQuestions.length === 0) {
+        alert('등록된 문제가 없습니다');
+        return;
+    }
+    
+    console.log('✅ 전체 문제 수:', allQuestions.length);
+    
+    const content = `
+        <p style="margin-bottom: 20px; color: var(--gray-700);">시험 방식을 선택하세요 (전체 ${allQuestions.length}문제)</p>
+        <div class="radio-group">
+            <div class="radio-option" onclick="document.getElementById('examModeTime').click()">
+                <input type="radio" name="examMode" value="time" id="examModeTime" checked>
+                <label for="examModeTime">시간 제한 방식</label>
+            </div>
+            <div class="radio-option" onclick="document.getElementById('examModeCount').click()">
+                <input type="radio" name="examMode" value="count" id="examModeCount">
+                <label for="examModeCount">문제 수 제한 방식</label>
+            </div>
+        </div>
+    `;
+    
+    const buttons = `
+        <button class="btn btn-primary" onclick="proceedFullExam()">다음</button>
+        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+    `;
+    
+    console.log('✅ 모달 표시 중');
+    showModal('전체 시험', content, buttons);
+}
+
+function closeModal() {
+    const overlay = document.querySelector('.modal-overlay');
+    if (overlay) overlay.remove();
+}
+
+function proceedFullExam() {
+    const mode = document.querySelector('input[name="examMode"]:checked');
+    if (!mode) return;
+    
+    const modeValue = mode.value;
+    closeModal();
+    
+    if (modeValue === 'time') {
+        const time = prompt('시험 시간을 입력하세요 (분 단위):', '30');
+        if (time && !isNaN(time) && parseInt(time) > 0) {
+            startTimedExam(allQuestions, '전체 시험', parseInt(time));
+        }
+    } else {
+        const maxCount = allQuestions.length;
+        const defaultCount = Math.min(20, maxCount);
+        const count = prompt(`풀 문제 수를 입력하세요 (최대 ${maxCount}문제):`, defaultCount);
+        if (count === null) return;
+        
+        const numCount = parseInt(count);
+        if (isNaN(numCount) || numCount <= 0) {
+            alert('올바른 숫자를 입력하세요');
+            return;
+        }
+        if (numCount > maxCount) {
+            alert(`최대 문제는 ${maxCount}개입니다`);
+            return;
+        }
+        
+        const selectedQuestions = allQuestions.sort(() => Math.random() - 0.5).slice(0, numCount);
+        startCountExam(selectedQuestions, '전체 시험', numCount);
+    }
+}
+
+// 카테고리 옵션
+function showCategoryOptions(category) {
+    const categoryQuestions = allQuestions.filter(q => q.category === category);
+    const content = `
+        <p style="margin-bottom: 20px; color: var(--gray-700);">학습 방식을 선택하세요 (${category} ${categoryQuestions.length}문제)</p>
+        <div class="radio-group">
+            <div class="radio-option" onclick="document.getElementById('categoryModeLearn').click()">
+                <input type="radio" name="categoryMode" value="learn" id="categoryModeLearn" checked>
+                <label for="categoryModeLearn">학습 모드 (랜덤 학습)</label>
+            </div>
+            <div class="radio-option" onclick="document.getElementById('categoryModeExam').click()">
+                <input type="radio" name="categoryMode" value="exam" id="categoryModeExam">
+                <label for="categoryModeExam">시험 모드</label>
+            </div>
+        </div>
+    `;
+    
+    const buttons = `
+        <button class="btn btn-primary" onclick="proceedCategory('${category}')">다음</button>
+        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+    `;
+    
+    showModal(category, content, buttons);
+}
+
+function proceedCategory(category) {
+    const modeElement = document.querySelector('input[name="categoryMode"]:checked');
+    if (!modeElement) return;
+    const mode = modeElement.value;
+    document.querySelector('.modal-overlay').remove();
+    
+    if (mode === 'learn') {
+        showCategoryLearning(category);
+    } else {
+        showCategoryExamOptions(category);
+    }
+}
+
+function showCategoryLearning(category) {
+    const questions = allQuestions.filter(q => q.category === category);
+    if (questions.length === 0) {
+        alert('이 카테고리에 문제가 없습니다');
+        return;
+    }
+    
+    askedQuestionIds = [];
+    showRandomLearningFromCategory(category);
+}
+
+function showRandomLearningFromCategory(category) {
+    document.getElementById('contentTitle').textContent = category + ' 학습';
+    document.getElementById('contentDescription').textContent = '랜덤으로 문제를 풀어보세요';
+    
+    const questions = allQuestions.filter(q => q.category === category);
+    
+    if (askedQuestionIds.length >= questions.length) {
+        askedQuestionIds = [];
+    }
+    
+    const availableQuestions = questions.filter(q => !askedQuestionIds.includes(q.id));
+    const randomQuestion = availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+    
+    currentLearningQuestion = randomQuestion;
+    askedQuestionIds.push(randomQuestion.id);
+    
+    displayLearningQuestion(randomQuestion, () => showRandomLearningFromCategory(category));
+}
+
+function showCategoryExamOptions(category) {
+    const questions = allQuestions.filter(q => q.category === category);
+    
+    const content = `
+        <p style="margin-bottom: 20px; color: var(--gray-700);">시험 방식을 선택하세요 (전체 ${questions.length}문제)</p>
+        <div class="radio-group">
+            <div class="radio-option" onclick="document.getElementById('categoryExamModeTime').click()">
+                <input type="radio" name="categoryExamMode" value="time" id="categoryExamModeTime" checked>
+                <label for="categoryExamModeTime">시간 제한 방식</label>
+            </div>
+            <div class="radio-option" onclick="document.getElementById('categoryExamModeCount').click()">
+                <input type="radio" name="categoryExamMode" value="count" id="categoryExamModeCount">
+                <label for="categoryExamModeCount">문제 수 제한 방식</label>
+            </div>
+        </div>
+    `;
+    
+    const buttons = `
+        <button class="btn btn-primary" onclick="proceedCategoryExam('${category}')">다음</button>
+        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+    `;
+    
+    showModal(category + ' 시험', content, buttons);
+}
+
+function proceedCategoryExam(category) {
+    const modeElement = document.querySelector('input[name="categoryExamMode"]:checked');
+    if (!modeElement) return;
+    const mode = modeElement.value;
+    const questions = allQuestions.filter(q => q.category === category);
+    closeModal();
+    
+    if (mode === 'time') {
+        const time = prompt('시험 시간을 입력하세요 (분 단위):', '30');
+        if (time && !isNaN(time) && parseInt(time) > 0) {
+            startTimedExam(questions, category + ' 시험', parseInt(time));
+        }
+    } else {
+        const maxCount = questions.length;
+        const defaultCount = Math.min(20, maxCount);
+        const count = prompt(`풀 문제 수를 입력하세요 (최대 ${maxCount}문제):`, defaultCount);
+        if (count === null) return;
+        
+        const numCount = parseInt(count);
+        if (isNaN(numCount) || numCount <= 0) {
+            alert('올바른 숫자를 입력하세요');
+            return;
+        }
+        if (numCount > maxCount) {
+            alert(`최대 문제는 ${maxCount}개입니다`);
+            return;
+        }
+        
+        const selectedQuestions = questions.sort(() => Math.random() - 0.5).slice(0, numCount);
+        startCountExam(selectedQuestions, category + ' 시험', numCount);
+    }
+}
+
+// 랜덤 학습
+let currentLearningQuestion = null;
+
+function showRandomLearning() {
+    document.getElementById('contentTitle').textContent = '랜덤 학습';
+    document.getElementById('contentDescription').textContent = '랜덤으로 문제를 풀어보세요';
+    
+    if (allQuestions.length === 0) {
+        document.getElementById('contentBody').innerHTML = '<div class="empty-state"><div class="empty-state-icon">' + ICONS.document + '</div><p>등록된 문제가 없습니다</p></div>';
+        return;
+    }
+    
+    if (askedQuestionIds.length >= allQuestions.length) {
+        askedQuestionIds = [];
+    }
+    
+    const availableQuestions = allQuestions.filter(q => !askedQuestionIds.includes(q.id));
+    const randomQuestion = availableQuestions[Math.floor(Math.random() * availableQuestions.length)];
+    
+    currentLearningQuestion = randomQuestion;
+    askedQuestionIds.push(randomQuestion.id);
+    
+    displayLearningQuestion(randomQuestion, showRandomLearning);
+}
+
+function displayLearningQuestion(question, nextCallback) {
+    let html = `
+        <div class="card">
+            <h3>${question.title}</h3>
+            <p style="margin: 15px 0; line-height: 1.7; color: var(--gray-700);">${question.content}</p>
+            
+            ${question.image ? `<img src="${question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">` : ''}
+            
+            <div id="learningAnswerArea">
+    `;
+    
+    if (question.type === 'multiple') {
+        const inputType = question.isMultipleAnswer ? 'checkbox' : 'radio';
+        html += '<div class="options-container">';
+        question.options.forEach((option, idx) => {
+            html += `
+                <div class="option-item">
+                    <input type="${inputType}" name="learningAnswer" value="${idx}" id="learning_option${idx}" class="learning-input-${inputType}">
+                    <label for="learning_option${idx}" style="flex: 1; cursor: pointer;">${option}</label>
+                </div>
+            `;
+        });
+        html += '</div>';
+    } else {
+        html += '<input type="text" class="answer-input" id="learningShortAnswerInput" placeholder="답을 입력하세요">';
+    }
+    
+    html += `
+            </div>
+            <div id="learningResultArea"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="submitLearningBtn" onclick="submitLearningAnswer()">제출</button>
+                <button class="btn btn-secondary" id="nextLearningBtn" onclick="nextLearningQuestion()" style="display: none;">다음 문제</button>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('contentBody').innerHTML = html;
+    window.currentNextCallback = nextCallback;
+}
+
+function nextLearningQuestion() {
+    console.log('➡️ nextLearningQuestion 호출됨');
+    if (window.currentNextCallback) {
+        console.log('✅ currentNextCallback 실행');
+        window.currentNextCallback();
+    } else {
+        console.error('❌ currentNextCallback이 null입니다');
+    }
+}
+
+function submitLearningAnswer() {
+    console.log('🎯 submitLearningAnswer 호출됨');
+    const question = currentLearningQuestion;
+    if (!question) {
+        console.error('❌ currentLearningQuestion이 null입니다');
+        return;
+    }
+    
+    console.log('✅ 문제:', question.title);
+    
+    let userAnswer;
+    let isCorrect;
+    
+    if (question.type === 'multiple') {
+        const selected = Array.from(document.querySelectorAll('input[name="learningAnswer"]:checked')).map(input => parseInt(input.value));
+        
+        console.log('📝 객관식 - 선택한 답:', selected);
+        
+        if (selected.length === 0) {
+            alert('답을 선택해주세요');
+            return;
+        }
+        
+        userAnswer = selected;
+        
+        if (question.isMultipleAnswer) {
+            isCorrect = selected.length === question.correctAnswers.length && 
+                       selected.every(a => question.correctAnswers.includes(a)) &&
+                       question.correctAnswers.every(a => selected.includes(a));
+        } else {
+            isCorrect = selected.length === 1 && question.correctAnswers.includes(selected[0]);
+        }
+    } else {
+        userAnswer = document.getElementById('learningShortAnswerInput').value.trim();
+        console.log('📝 주관식 - 입력한 답:', userAnswer);
+        
+        if (!userAnswer) {
+            alert('답을 입력해주세요');
+            return;
+        }
+        isCorrect = userAnswer.toLowerCase() === question.correctAnswer.toLowerCase();
+    }
+    
+    console.log('✅ 정답 여부:', isCorrect);
+    
+    let resultHtml = `<div class="answer-result ${isCorrect ? 'answer-correct' : 'answer-wrong'}">`;
+    resultHtml += isCorrect ? '<strong>정답입니다!</strong>' : '<strong>오답입니다</strong>';
+    
+    if (!isCorrect) {
+        if (question.type === 'multiple') {
+            resultHtml += `<div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid currentColor;"><strong>정답:</strong><br>`;
+            question.correctAnswers.forEach(idx => {
+                resultHtml += `• ${question.options[idx]}<br>`;
+            });
+            resultHtml += '</div>';
+        } else {
+            resultHtml += `<div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid currentColor;"><strong>정답:</strong> ${question.correctAnswer}</div>`;
+        }
+    }
+    
+    resultHtml += '</div>';
+    document.getElementById('learningResultArea').innerHTML = resultHtml;
+    
+    // 제출 버튼 비활성화 및 다음 문제 버튼 표시
+    const submitBtn = document.getElementById('submitLearningBtn');
+    const nextBtn = document.getElementById('nextLearningBtn');
+    
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.style.display = 'none';
+        console.log('✅ 제출 버튼 숨김');
+    }
+    
+    if (nextBtn) {
+        nextBtn.style.display = 'block';
+        console.log('✅ 다음 문제 버튼 표시');
+    }
+    
+    // 모든 입력 비활성화
+    document.querySelectorAll('input[name="learningAnswer"], #learningShortAnswerInput').forEach(input => {
+        input.disabled = true;
+    });
+    
+    console.log('✅ submitLearningAnswer 완료');
+}
+
+// 시간 제한 시험 (한 문제씩)
+let timedExamQuestions = [];
+let timedExamName = '';
+let timedExamCurrentIndex = 0;
+let timedExamAnswers = [];
+let timedExamTimeLimit = 0;
+
+function startTimedExam(questions, examName, timeInMinutes) {
+    console.log('⏰ 시간 제한 시험 시작:', examName, '총', questions.length, '문제,', timeInMinutes, '분');
+    
+    // 기존 타이머 완전 정리
+    if (window.examTimer) {
+        clearInterval(window.examTimer);
+        window.examTimer = null;
+    }
+    if (examTimer) {
+        clearInterval(examTimer);
+        examTimer = null;
+    }
+    
+    timedExamQuestions = questions;
+    timedExamName = examName;
+    timedExamCurrentIndex = 0;
+    timedExamAnswers = [];
+    timedExamTimeLimit = timeInMinutes * 60; // 초 단위로 변환
+    examTimeLeft = timedExamTimeLimit;
+    window.examTimeLeft = examTimeLeft;
+    
+    // 타이머 시작
+    startExamTimer();
+    
+    showTimedExamQuestion();
+}
+
+function showTimedExamQuestion() {
+    if (timedExamCurrentIndex >= timedExamQuestions.length) {
+        // 모든 문제를 풀었으면 결과 표시
+        stopExamTimer();
+        submitTimedExam();
+        return;
+    }
+    
+    const question = timedExamQuestions[timedExamCurrentIndex];
+    const questionNumber = timedExamCurrentIndex + 1;
+    const totalQuestions = timedExamQuestions.length;
+    
+    document.getElementById('contentTitle').textContent = timedExamName;
+    document.getElementById('contentDescription').textContent = `문제 ${questionNumber} / ${totalQuestions}`;
+    
+    let html = `
+        <div class="timer-container" id="examTimer"></div>
+        <div class="card">
+            <h3>${question.title}</h3>
+            <p style="margin: 15px 0; line-height: 1.7; color: var(--gray-700);">${question.content}</p>
+            
+            ${question.image ? `<img src="${question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">` : ''}
+            
+            <div id="timedExamAnswerArea">
+    `;
+    
+    if (question.type === 'multiple') {
+        const inputType = question.isMultipleAnswer ? 'checkbox' : 'radio';
+        html += '<div class="options-container">';
+        question.options.forEach((option, idx) => {
+            html += `
+                <div class="option-item">
+                    <input type="${inputType}" name="timedExamAnswer" value="${idx}" id="timed_option${idx}">
+                    <label for="timed_option${idx}" style="flex: 1; cursor: pointer;">${option}</label>
+                </div>
+            `;
+        });
+        html += '</div>';
+    } else {
+        html += '<input type="text" class="answer-input" id="timedExamShortAnswer" placeholder="답을 입력하세요">';
+    }
+    
+    html += `
+            </div>
+        </div>
+        <button class="btn btn-primary" id="timedExamNextBtn" onclick="submitTimedExamAnswer()">다음 문제</button>
+    `;
+    
+    document.getElementById('contentBody').innerHTML = html;
+    updateTimerDisplay();
+}
+
+function submitTimedExamAnswer() {
+    const question = timedExamQuestions[timedExamCurrentIndex];
+    let userAnswer = null;
+    let isCorrect = false;
+    
+    if (question.type === 'multiple') {
+        if (question.isMultipleAnswer) {
+            const selected = Array.from(document.querySelectorAll('input[name="timedExamAnswer"]:checked'))
+                .map(input => parseInt(input.value));
+            userAnswer = selected;
+            
+            const correctSet = new Set(question.correctAnswers);
+            const selectedSet = new Set(selected);
+            isCorrect = correctSet.size === selectedSet.size && 
+                       [...correctSet].every(a => selectedSet.has(a));
+        } else {
+            const selected = document.querySelector('input[name="timedExamAnswer"]:checked');
+            if (selected) {
+                userAnswer = [parseInt(selected.value)];
+                isCorrect = question.correctAnswers.includes(parseInt(selected.value));
+            } else {
+                alert('답을 선택하세요');
+                return;
+            }
+        }
+    } else {
+        const input = document.getElementById('timedExamShortAnswer');
+        if (!input || !input.value.trim()) {
+            alert('답을 입력하세요');
+            return;
+        }
+        userAnswer = input.value.trim();
+        isCorrect = userAnswer === question.correctAnswer;
+    }
+    
+    // 답안 저장
+    timedExamAnswers.push({
+        questionId: question.id,
+        userAnswer: userAnswer,
+        isCorrect: isCorrect
+    });
+    
+    timedExamCurrentIndex++;
+    showTimedExamQuestion();
+}
+
+async function submitTimedExam() {
+    console.log('📊 시간 제한 시험 제출');
+    
+    stopExamTimer();
+    
+    const answers = [];
+    let correctCount = 0;
+    
+    timedExamQuestions.forEach((question, idx) => {
+        const answerData = timedExamAnswers[idx];
+        
+        if (answerData && answerData.isCorrect) {
+            correctCount++;
+        }
+        
+        answers.push({
+            questionId: question.id,
+            userAnswer: answerData ? answerData.userAnswer : null,
+            isCorrect: answerData ? answerData.isCorrect : null
+        });
+    });
+    
+    const score = Math.round((correctCount / timedExamQuestions.length) * 100);
+    
+    const result = {
+        userId: currentUser.uid,
+        username: currentUser.username,
+        examName: timedExamName,
+        score: score,
+        correctCount: correctCount,
+        totalQuestions: timedExamQuestions.length,
+        answers: answers,
+        submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    
+    try {
+        // Firebase에 저장
+        const docRef = await db.collection('results').add(result);
+        result.id = docRef.id;
+        
+        // 로컬 배열에도 추가
+        allResults.push(result);
+        
+        console.log('✅ 시험 결과 저장 완료');
+        
+        showExamResult(result, timedExamQuestions);
+    } catch (error) {
+        console.error('❌ 시험 결과 저장 실패:', error);
+        alert('시험 결과 저장에 실패했습니다');
+    }
+}
+
+// 문제 수 제한 시험 (한 문제씩)
+let countExamQuestions = [];
+let countExamName = '';
+let countExamCurrentIndex = 0;
+let countExamAnswers = [];
+
+function startCountExam(questions, examName, totalCount) {
+    console.log('🎯 문제 수 제한 시험 시작:', examName, '총', totalCount, '문제');
+    
+    countExamQuestions = questions;
+    countExamName = examName;
+    countExamCurrentIndex = 0;
+    countExamAnswers = [];
+    
+    showCountExamQuestion();
+}
+
+function showCountExamQuestion() {
+    if (countExamCurrentIndex >= countExamQuestions.length) {
+        // 모든 문제를 풀었으면 결과 표시
+        submitCountExam();
+        return;
+    }
+    
+    const question = countExamQuestions[countExamCurrentIndex];
+    const questionNumber = countExamCurrentIndex + 1;
+    const totalQuestions = countExamQuestions.length;
+    
+    document.getElementById('contentTitle').textContent = countExamName;
+    document.getElementById('contentDescription').textContent = `문제 ${questionNumber} / ${totalQuestions}`;
+    
+    let html = `
+        <div class="card">
+            <h3>${question.title}</h3>
+            <p style="margin: 15px 0; line-height: 1.7; color: var(--gray-700);">${question.content}</p>
+            
+            ${question.image ? `<img src="${question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">` : ''}
+            
+            <div id="countExamAnswerArea">
+    `;
+    
+    if (question.type === 'multiple') {
+        const inputType = question.isMultipleAnswer ? 'checkbox' : 'radio';
+        html += '<div class="options-container">';
+        question.options.forEach((option, idx) => {
+            html += `
+                <div class="option-item">
+                    <input type="${inputType}" name="countExamAnswer" value="${idx}" id="count_option${idx}">
+                    <label for="count_option${idx}" style="flex: 1; cursor: pointer;">${option}</label>
+                </div>
+            `;
+        });
+        html += '</div>';
+    } else {
+        html += '<input type="text" class="answer-input" id="countExamShortAnswer" placeholder="답을 입력하세요">';
+    }
+    
+    html += `
+            </div>
+        </div>
+        <button class="btn btn-primary" id="countExamNextBtn" onclick="submitCountExamAnswer()">다음 문제</button>
+    `;
+    
+    document.getElementById('contentBody').innerHTML = html;
+}
+
+function submitCountExamAnswer() {
+    const question = countExamQuestions[countExamCurrentIndex];
+    let userAnswer = null;
+    let isCorrect = false;
+    
+    if (question.type === 'multiple') {
+        if (question.isMultipleAnswer) {
+            const selected = Array.from(document.querySelectorAll('input[name="countExamAnswer"]:checked'))
+                .map(input => parseInt(input.value));
+            userAnswer = selected;
+            
+            const correctSet = new Set(question.correctAnswers);
+            const selectedSet = new Set(selected);
+            isCorrect = correctSet.size === selectedSet.size && 
+                       [...correctSet].every(a => selectedSet.has(a));
+        } else {
+            const selected = document.querySelector('input[name="countExamAnswer"]:checked');
+            if (selected) {
+                userAnswer = [parseInt(selected.value)];
+                isCorrect = question.correctAnswers.includes(parseInt(selected.value));
+            } else {
+                alert('답을 선택하세요');
+                return;
+            }
+        }
+    } else {
+        const input = document.getElementById('countExamShortAnswer');
+        if (!input || !input.value.trim()) {
+            alert('답을 입력하세요');
+            return;
+        }
+        userAnswer = input.value.trim();
+        isCorrect = userAnswer === question.correctAnswer;
+    }
+    
+    // 답안 저장
+    countExamAnswers.push({
+        questionId: question.id,
+        userAnswer: userAnswer,
+        isCorrect: isCorrect
+    });
+    
+    countExamCurrentIndex++;
+    showCountExamQuestion();
+}
+
+async function submitCountExam() {
+    console.log('📊 문제 수 제한 시험 제출');
+    
+    const answers = [];
+    let correctCount = 0;
+    
+    countExamQuestions.forEach((question, idx) => {
+        const answerData = countExamAnswers[idx];
+        
+        if (answerData && answerData.isCorrect) {
+            correctCount++;
+        }
+        
+        answers.push({
+            questionId: question.id,
+            userAnswer: answerData ? answerData.userAnswer : null,
+            isCorrect: answerData ? answerData.isCorrect : null
+        });
+    });
+    
+    const score = Math.round((correctCount / countExamQuestions.length) * 100);
+    
+    const result = {
+        userId: currentUser.uid,
+        username: currentUser.username,
+        examName: countExamName,
+        score: score,
+        correctCount: correctCount,
+        totalQuestions: countExamQuestions.length,
+        answers: answers,
+        submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    
+    try {
+        // Firebase에 저장
+        const docRef = await db.collection('results').add(result);
+        result.id = docRef.id;
+        
+        // 로컬 배열에도 추가
+        allResults.push(result);
+        
+        console.log('✅ 시험 결과 저장 완료');
+        
+        showExamResult(result, countExamQuestions);
+    } catch (error) {
+        console.error('❌ 시험 결과 저장 실패:', error);
+        alert('시험 결과 저장에 실패했습니다');
+    }
+}
+
+// 시험 시작 (시간 제한 방식)
+function startExam(questions, examName, config) {
+    // 기존 타이머 완전 정리
+    if (window.examTimer) {
+        clearInterval(window.examTimer);
+        window.examTimer = null;
+    }
+    if (examTimer) {
+        clearInterval(examTimer);
+        examTimer = null;
+    }
+    
+    // 기존 타이머 엘리먼트 제거
+    const oldTimer = document.getElementById('examTimer');
+    if (oldTimer) {
+        oldTimer.remove();
+    }
+    
+    if (config.type === 'time') {
+        examTimeLeft = config.value * 60;
+        window.examTimeLeft = examTimeLeft;
+    }
+    
+    document.getElementById('contentTitle').textContent = examName;
+    document.getElementById('contentDescription').textContent = '모든 문제를 풀고 제출하세요';
+    
+    let html = '<form id="examForm">';
+    
+    questions.forEach((question, idx) => {
+        html += `
+            <div class="card">
+                <h4 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">${idx + 1}. ${question.title}</h4>
+                <p style="margin: 10px 0; line-height: 1.7; color: var(--gray-700);">${question.content}</p>
+                
+                ${question.image ? `<img src="${question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">` : ''}
+                
+        `;
+        
+        if (question.type === 'multiple') {
+            const inputType = question.isMultipleAnswer ? 'checkbox' : 'radio';
+            html += '<div class="options-container">';
+            question.options.forEach((option, optIdx) => {
+                html += `
+                    <div class="option-item">
+                        <input type="${inputType}" name="question${question.id}" value="${optIdx}" id="q${question.id}_opt${optIdx}">
+                        <label for="q${question.id}_opt${optIdx}" style="flex: 1; cursor: pointer;">${option}</label>
+                    </div>
+                `;
+            });
+            html += '</div>';
+        } else {
+            html += `<input type="text" class="answer-input" name="question${question.id}" placeholder="답을 입력하세요">`;
+        }
+        
+        html += '</div>';
+    });
+    
+    html += `<button type="button" class="btn btn-primary" onclick="event.preventDefault(); stopExamTimer(); submitExam(currentExamQuestions, currentExamName);">제출하기</button></form>`;
+    
+    if (config.type === 'time') {
+        html = `<div class="timer-container" id="examTimer"></div>` + html;
+    }
+    
+    // 전역 변수에 저장
+    window.currentExamQuestions = questions;
+    window.currentExamName = examName;
+    
+    document.getElementById('contentBody').innerHTML = html;
+    
+    if (config.type === 'time') {
+        startExamTimer();
+    }
+}
+
+function startExamTimer() {
+    updateTimerDisplay();
+    
+    window.examTimer = setInterval(() => {
+        examTimeLeft--;
+        window.examTimeLeft = examTimeLeft;
+        updateTimerDisplay();
+        
+        if (examTimeLeft <= 0) {
+            stopExamTimer();
+            alert('시험 시간이 종료되었습니다!');
+            
+            // 시간 제한 시험인지 확인
+            if (timedExamQuestions.length > 0) {
+                submitTimedExam();
+            } else if (window.currentExamQuestions && window.currentExamName) {
+                submitExam(window.currentExamQuestions, window.currentExamName);
+            }
+        }
+    }, 1000);
+}
+
+function stopExamTimer() {
+    if (window.examTimer) {
+        clearInterval(window.examTimer);
+        window.examTimer = null;
+        examTimer = null;
+    }
+    const timerEl = document.getElementById('examTimer');
+    if (timerEl) {
+        timerEl.remove();
+    }
+}
+
+function updateTimerDisplay() {
+    const timerEl = document.getElementById('examTimer');
+    if (!timerEl) return;
+    
+    const minutes = Math.floor(examTimeLeft / 60);
+    const seconds = examTimeLeft % 60;
+    timerEl.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg> ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    
+    if (examTimeLeft <= 60) {
+        timerEl.classList.add('warning');
+    }
+}
+
+function submitExam(questions, examName) {
+    const answers = [];
+    let correctCount = 0;
+    
+    questions.forEach(question => {
+        let userAnswer;
+        let isCorrect = false;
+        
+        if (question.type === 'multiple') {
+            const selected = Array.from(document.querySelectorAll(`input[name="question${question.id}"]:checked`)).map(input => parseInt(input.value));
+            userAnswer = selected;
+            
+            // 객관식 자동 채점
+            if (question.isMultipleAnswer) {
+                isCorrect = selected.length === question.correctAnswers.length && 
+                           selected.every(a => question.correctAnswers.includes(a)) &&
+                           question.correctAnswers.every(a => selected.includes(a));
+            } else {
+                isCorrect = selected.length === 1 && question.correctAnswers.includes(selected[0]);
+            }
+            
+            if (isCorrect) correctCount++;
+        } else {
+            const input = document.querySelector(`input[name="question${question.id}"]`);
+            userAnswer = input ? input.value.trim() : '';
+            isCorrect = userAnswer.toLowerCase() === question.correctAnswer.toLowerCase();
+            if (isCorrect) correctCount++;
+        }
+        
+        answers.push({
+            questionId: question.id,
+            userAnswer,
+            isCorrect
+        });
+    });
+    
+    const result = {
+        id: Date.now(),
+        userName: currentUser.username,
+        examName: examName,
+        answers: answers,
+        score: Math.round((correctCount / questions.length) * 100),
+        submittedAt: new Date().toISOString()
+    };
+    
+    allResults.push(result);
+    saveData();
+    
+    showExamResult(result, questions);
+}
+
+function showExamResult(result, questions) {
+    // 타이머 완전 정리
+    if (window.examTimer) {
+        clearInterval(window.examTimer);
+        window.examTimer = null;
+    }
+    if (examTimer) {
+        clearInterval(examTimer);
+        examTimer = null;
+    }
+    
+    // 타이머 엘리먼트 제거
+    const oldTimer = document.getElementById('examTimer');
+    if (oldTimer) {
+        oldTimer.remove();
+    }
+    
+    // 전역 변수 정리
+    window.currentExamQuestions = null;
+    window.currentExamName = null;
+    
+    document.getElementById('contentTitle').textContent = '시험 결과';
+    document.getElementById('contentDescription').textContent = '채점 결과를 확인하세요';
+    
+    const correctCount = result.answers.filter(a => a.isCorrect === true).length;
+    
+    let html = `
+        <div class="exam-result-header">
+            <h2 style="font-size: 20px; margin-bottom: 8px;">시험 완료</h2>
+            <div class="exam-result-score">${result.score}<span style="font-size: 32px;">점</span></div>
+            <p style="font-size: 16px;">정답: ${correctCount}개 / 전체: ${questions.length}개</p>
+        </div>
+        
+        <div style="display: grid; gap: 16px;">
+    `;
+    
+    result.answers.forEach((answer, idx) => {
+        const question = questions.find(q => q.id === answer.questionId);
+        if (!question) return;
+        
+        const isCorrect = answer.isCorrect;
+        
+        const iconHtml = isCorrect === true ? 
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="var(--secondary)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>' : 
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="var(--danger)"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+        
+        html += `
+            <div class="exam-result-item ${isCorrect ? 'correct' : 'wrong'}">
+                <div class="exam-result-title">
+                    ${iconHtml}
+                    <span>${idx + 1}. ${question.title}</span>
+                </div>
+                
+                <p style="margin: 10px 0; color: var(--gray-700);"><strong>문제:</strong> ${question.content}</p>
+                
+                ${question.image ? `<img src="${question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">` : ''}
+                
+                <div class="exam-answer-section">
+                    <p style="font-weight: 600; margin-bottom: 8px;">내 답변:</p>
+        `;
+        
+        if (question.type === 'multiple') {
+            if (answer.userAnswer.length > 0) {
+                answer.userAnswer.forEach(idx => {
+                    html += `<p>• ${question.options[idx]}</p>`;
+                });
+            } else {
+                html += '<p style="color: var(--gray-500);">답변 없음</p>';
+            }
+        } else {
+            html += `<p>${answer.userAnswer || '<span style="color: var(--gray-500);">답변 없음</span>'}</p>`;
+        }
+        
+        html += '</div>';
+        
+        html += '<div class="exam-answer-section" style="background: var(--secondary-light); border-color: var(--secondary);">';
+        html += '<p style="font-weight: 600; margin-bottom: 8px; color: var(--secondary);">정답:</p>';
+        
+        if (question.type === 'multiple') {
+            question.correctAnswers.forEach(idx => {
+                html += `<p style="color: var(--secondary);">• ${question.options[idx]}</p>`;
+            });
+        } else {
+            html += `<p style="color: var(--secondary);">${question.correctAnswer}</p>`;
+        }
+        
+        html += '</div>';
+        
+        html += '</div>';
+    });
+    
+    html += `
+        </div>
+        <div class="btn-group" style="margin-top: 24px;">
+            <button class="btn btn-primary" onclick="showMyScores()">내 성적 보기</button>
+            <button class="btn btn-secondary" onclick="showRandomLearning()">다시 학습하기</button>
+        </div>
+    `;
+    
+    document.getElementById('contentBody').innerHTML = html;
+}
+
+// 내 성적
+function showMyScores() {
+    console.log('📊 showMyScores 호출됨');
+    document.getElementById('contentTitle').textContent = '내 성적';
+    document.getElementById('contentDescription').textContent = '시험 결과 확인';
+    
+    const myResults = allResults.filter(r => r.userName === currentUser.username);
+    
+    console.log('✅ 내 성적 개수:', myResults.length);
+    
+    if (myResults.length === 0) {
+        document.getElementById('contentBody').innerHTML = '<div class="empty-state"><div class="empty-state-icon">' + ICONS.chart + '</div><p>아직 응시한 시험이 없습니다</p></div>';
+        return;
+    }
+    
+    // 최신순으로 정렬
+    const sortedResults = myResults.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+    
+    let html = '<div class="table-container"><table><thead><tr><th>시험명</th><th>점수</th><th>제출일</th><th>상태</th></tr></thead><tbody>';
+    
+    sortedResults.forEach(result => {
+        const hasPending = result.answers.some(a => a.isCorrect === null);
+        const statusHtml = hasPending ? 
+            '<span style="color: var(--warning); font-weight: 600;">채점 대기중</span>' : 
+            '<span style="color: var(--secondary); font-weight: 600;">채점 완료</span>';
+        
+        html += `
+            <tr>
+                <td><strong>${result.examName}</strong></td>
+                <td><span style="font-size: 18px; font-weight: 700; color: var(--primary);">${result.score}점</span></td>
+                <td>${new Date(result.submittedAt).toLocaleString('ko-KR')}</td>
+                <td>${statusHtml}</td>
+            </tr>
+        `;
+    });
+    
+    html += '</tbody></table></div>';
+    document.getElementById('contentBody').innerHTML = html;
+    console.log('✅ showMyScores 완료');
+}
+
+// ==================== 관리자 기능 ====================
+
+// 문제 출제
+function showCreateQuestion() {
+    document.getElementById('contentTitle').textContent = '문제 출제';
+    document.getElementById('contentDescription').textContent = '새로운 문제를 만드세요';
+    
+    const categories = getAllCategories();
+    let categoryOptions = '<option value="">카테고리없음</option>';
+    categories.forEach(cat => {
+        categoryOptions += `<option value="${cat}">${cat}</option>`;
+    });
+    
+    document.getElementById('contentBody').innerHTML = `
+        <div class="card">
+            <h3>문제 정보</h3>
+            <form id="createQuestionForm" onsubmit="return handleCreateQuestionSubmit(event)">
+                <div class="form-group">
+                    <label>문제 제목</label>
+                    <input type="text" id="questionTitle" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>문제 내용</label>
+                    <textarea id="questionContent" rows="4" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>이미지 첨부 (선택사항)</label>
+                    <div class="image-upload-area" id="imageUploadArea">
+                        <div class="image-upload-icon">${ICONS.image}</div>
+                        <div style="font-weight: 500; margin-bottom: 4px;">이미지를 끌어다 놓거나 클릭하여 선택</div>
+                        <div style="font-size: 13px; color: var(--gray-600);">JPG, PNG, GIF 파일 지원</div>
+                        <input type="file" id="questionImage" accept="image/*" style="display: none;">
+                    </div>
+                    <div id="imagePreviewContainer"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>문제 유형</label>
+                    <select id="questionType" required onchange="toggleQuestionTypeFields()">
+                        <option value="multiple">객관식 (4지선다)</option>
+                        <option value="short">주관식</option>
+                    </select>
+                </div>
+                
+                <div id="multipleChoiceFields">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="isMultipleAnswer">
+                        <label for="isMultipleAnswer">복수정답 (정답이 2개인 경우)</label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>보기 및 정답 선택</label>
+                        <div id="optionsContainer">
+                            <div class="option-item">
+                                <input type="checkbox" class="correct-checkbox" value="0" onchange="handleCorrectCheckboxChange(this)">
+                                <label>정답</label>
+                                <input type="text" class="option-text-input" placeholder="보기 1 내용" required>
+                            </div>
+                            <div class="option-item">
+                                <input type="checkbox" class="correct-checkbox" value="1" onchange="handleCorrectCheckboxChange(this)">
+                                <label>정답</label>
+                                <input type="text" class="option-text-input" placeholder="보기 2 내용" required>
+                            </div>
+                            <div class="option-item">
+                                <input type="checkbox" class="correct-checkbox" value="2" onchange="handleCorrectCheckboxChange(this)">
+                                <label>정답</label>
+                                <input type="text" class="option-text-input" placeholder="보기 3 내용" required>
+                            </div>
+                            <div class="option-item">
+                                <input type="checkbox" class="correct-checkbox" value="3" onchange="handleCorrectCheckboxChange(this)">
+                                <label>정답</label>
+                                <input type="text" class="option-text-input" placeholder="보기 4 내용" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="shortAnswerField" class="form-group hidden">
+                    <label>정답</label>
+                    <input type="text" id="shortAnswer" placeholder="정답을 입력하세요">
+                </div>
+                
+                <div class="form-group">
+                    <label>카테고리</label>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="questionCategorySelect" onchange="handleCategorySelect(this.value)" style="flex: 1;">
+                            ${categoryOptions}
+                            <option value="__new__">+ 새 카테고리 입력</option>
+                        </select>
+                    </div>
+                    <input type="text" id="questionCategoryInput" class="hidden" placeholder="새 카테고리 이름" style="margin-top: 10px;">
+                </div>
+                
+                <button type="submit" class="btn btn-primary">문제 등록</button>
+            </form>
+        </div>
+    `;
+    
+    setupImageUpload();
+}
+
+function handleCategorySelect(value) {
+    const input = document.getElementById('questionCategoryInput');
+    if (value === '__new__') {
+        input.classList.remove('hidden');
+        input.focus();
+    } else {
+        input.classList.add('hidden');
+    }
+}
+
+function handleCorrectCheckboxChange(checkbox) {
+    const isMultipleAnswerCheckbox = document.getElementById('isMultipleAnswer');
+    const checkedCount = document.querySelectorAll('.correct-checkbox:checked').length;
+    const isMultiple = isMultipleAnswerCheckbox.checked;
+    
+    if (!isMultiple && checkedCount > 1) {
+        checkbox.checked = false;
+        alert('단일정답 모드에서는 하나만 선택할 수 있습니다.');
+    } else if (isMultiple && checkedCount > 2) {
+        checkbox.checked = false;
+        alert('최대 2개까지 선택할 수 있습니다.');
+    }
+}
+
+async function handleCreateQuestionSubmit(event) {
+    event.preventDefault();
+    console.log('✅ 문제 출제 폼 제출 시작');
+    
+    const title = document.getElementById('questionTitle').value;
+    const content = document.getElementById('questionContent').value;
+    const type = document.getElementById('questionType').value;
+    
+    console.log('📝 문제 유형:', type);
+    
+    const categorySelect = document.getElementById('questionCategorySelect');
+    const categoryInput = document.getElementById('questionCategoryInput');
+    let category = '';
+    
+    if (categorySelect.value === '__new__') {
+        category = categoryInput.value.trim() || '카테고리없음';
+    } else {
+        category = categorySelect.value || '카테고리없음';
+    }
+    
+    let question = {
+        title,
+        content,
+        type,
+        category,
+        image: uploadedImageBase64 || '',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdBy: currentUser.username,
+        createdByUid: currentUser.uid
+    };
+    
+    if (type === 'multiple') {
+        const isMultipleAnswer = document.getElementById('isMultipleAnswer').checked;
+        const options = Array.from(document.querySelectorAll('.option-text-input')).map(input => input.value);
+        const correctAnswers = Array.from(document.querySelectorAll('.correct-checkbox:checked')).map(cb => parseInt(cb.value));
+        
+        console.log('✅ 객관식 - 선택된 정답:', correctAnswers);
+        
+        if (correctAnswers.length === 0) {
+            alert('정답을 선택해주세요');
+            return false;
+        }
+        
+        if (isMultipleAnswer && correctAnswers.length !== 2) {
+            alert('복수정답은 정확히 2개를 선택해야 합니다');
+            return false;
+        }
+        
+        if (!isMultipleAnswer && correctAnswers.length !== 1) {
+            alert('단일정답은 1개만 선택해야 합니다');
+            return false;
+        }
+        
+        question.options = options;
+        question.correctAnswers = correctAnswers;
+        question.isMultipleAnswer = isMultipleAnswer;
+    } else {
+        const answer = document.getElementById('shortAnswer').value;
+        console.log('✅ 주관식 - 정답:', answer);
+        
+        if (!answer) {
+            alert('정답을 입력해주세요');
+            return false;
+        }
+        question.correctAnswer = answer;
+    }
+    
+    console.log('✅ 문제 등록 중:', question);
+    
+    try {
+        // Firebase에 저장
+        await db.collection('questions').add(question);
+        
+        // 로컬 배열에도 추가 (즉시 반영)
+        await loadData();
+        
+        alert('문제가 등록되었습니다!');
+        console.log('✅ 문제 등록 완료');
+        uploadedImageBase64 = null;
+        createMenu();
+        showCreateQuestion();
+    } catch (error) {
+        console.error('❌ 문제 등록 실패:', error);
+        alert('문제 등록에 실패했습니다');
+    }
+    
+    return false;
+}
+
+function setupImageUpload() {
+    const uploadArea = document.getElementById('imageUploadArea');
+    const fileInput = document.getElementById('questionImage');
+    
+    uploadArea.addEventListener('click', () => fileInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].type.startsWith('image/')) {
+            handleImageUpload(files[0]);
+        }
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleImageUpload(e.target.files[0]);
+        }
+    });
+}
+
+function handleImageUpload(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        uploadedImageBase64 = e.target.result;
+        displayImagePreview(uploadedImageBase64);
+    };
+    reader.readAsDataURL(file);
+}
+
+function displayImagePreview(base64) {
+    const container = document.getElementById('imagePreviewContainer');
+    container.innerHTML = `
+        <div class="image-preview">
+            <img src="${base64}" alt="미리보기">
+            <button type="button" class="image-preview-remove" onclick="removeImage()">${ICONS.close}</button>
+        </div>
+    `;
+}
+
+function removeImage() {
+    uploadedImageBase64 = null;
+    document.getElementById('imagePreviewContainer').innerHTML = '';
+    const fileInput = document.getElementById('questionImage');
+    if (fileInput) fileInput.value = '';
+}
+
+function toggleQuestionTypeFields() {
+    const type = document.getElementById('questionType').value;
+    const multipleFields = document.getElementById('multipleChoiceFields');
+    const shortField = document.getElementById('shortAnswerField');
+    const shortAnswerInput = document.getElementById('shortAnswer');
+    const optionInputs = document.querySelectorAll('.option-text-input');
+    
+    if (type === 'multiple') {
+        multipleFields.classList.remove('hidden');
+        shortField.classList.add('hidden');
+        // 주관식 필드 required 제거
+        if (shortAnswerInput) shortAnswerInput.removeAttribute('required');
+        // 객관식 필드 required 추가
+        optionInputs.forEach(input => input.setAttribute('required', 'required'));
+    } else {
+        multipleFields.classList.add('hidden');
+        shortField.classList.remove('hidden');
+        // 주관식 필드 required 추가
+        if (shortAnswerInput) shortAnswerInput.setAttribute('required', 'required');
+        // 객관식 필드 required 제거
+        optionInputs.forEach(input => input.removeAttribute('required'));
+    }
+}
+
+function setupCreateQuestionForm() {
+    const form = document.getElementById('createQuestionForm');
+    const isMultipleAnswerCheckbox = document.getElementById('isMultipleAnswer');
+    
+    document.querySelectorAll('.correct-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', (e) => {
+            const checkedCount = document.querySelectorAll('.correct-checkbox:checked').length;
+            const isMultiple = isMultipleAnswerCheckbox.checked;
+            
+            if (!isMultiple && checkedCount > 1) {
+                e.target.checked = false;
+                alert('단일정답 모드에서는 하나만 선택할 수 있습니다.');
+            } else if (isMultiple && checkedCount > 2) {
+                e.target.checked = false;
+                alert('최대 2개까지 선택할 수 있습니다.');
+            }
+        });
+    });
+    
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        console.log('문제 출제 폼 제출 시작');
+        
+        const title = document.getElementById('questionTitle').value;
+        const content = document.getElementById('questionContent').value;
+        const type = document.getElementById('questionType').value;
+        
+        console.log('문제 유형:', type);
+        
+        const categorySelect = document.getElementById('questionCategorySelect');
+        const categoryInput = document.getElementById('questionCategoryInput');
+        let category = '';
+        
+        if (categorySelect.value === '__new__') {
+            category = categoryInput.value.trim() || '카테고리없음';
+        } else {
+            category = categorySelect.value || '카테고리없음';
+        }
+        
+        let question = {
+            id: Date.now(),
+            title,
+            content,
+            type,
+            category,
+            image: uploadedImageBase64,
+            createdAt: new Date().toISOString(),
+            createdBy: currentUser.username
+        };
+        
+        if (type === 'multiple') {
+            const isMultipleAnswer = document.getElementById('isMultipleAnswer').checked;
+            const options = Array.from(document.querySelectorAll('.option-text-input')).map(input => input.value);
+            const correctAnswers = Array.from(document.querySelectorAll('.correct-checkbox:checked')).map(cb => parseInt(cb.value));
+            
+            console.log('객관식 - 선택된 정답:', correctAnswers);
+            
+            if (correctAnswers.length === 0) {
+                alert('정답을 선택해주세요');
+                return;
+            }
+            
+            if (isMultipleAnswer && correctAnswers.length !== 2) {
+                alert('복수정답은 정확히 2개를 선택해야 합니다');
+                return;
+            }
+            
+            if (!isMultipleAnswer && correctAnswers.length !== 1) {
+                alert('단일정답은 1개만 선택해야 합니다');
+                return;
+            }
+            
+            question.options = options;
+            question.correctAnswers = correctAnswers;
+            question.isMultipleAnswer = isMultipleAnswer;
+        } else {
+            const answer = document.getElementById('shortAnswer').value;
+            console.log('주관식 - 정답:', answer);
+            
+            if (!answer) {
+                alert('정답을 입력해주세요');
+                return;
+            }
+            question.correctAnswer = answer;
+        }
+        
+        console.log('문제 등록 중:', question);
+        allQuestions.push(question);
+        saveData();
+        
+        alert('문제가 등록되었습니다!');
+        console.log('문제 등록 완료');
+        createMenu();
+        showCreateQuestion();
+    });
+}
+
+// 문제 목록
+function showQuestionList() {
+    document.getElementById('contentTitle').textContent = '문제 목록';
+    document.getElementById('contentDescription').textContent = '등록된 모든 문제';
+    
+    let html = '<div class="question-list">';
+    
+    if (allQuestions.length === 0) {
+        html += '<div class="empty-state"><div class="empty-state-icon">' + ICONS.document + '</div><p>등록된 문제가 없습니다</p></div>';
+    } else {
+        allQuestions.forEach(q => {
+            html += `
+                <div class="question-item">
+                    <h4>${q.title}</h4>
+                    <p style="margin: 10px 0; color: var(--gray-700);">${q.content}</p>
+                    <div style="margin: 12px 0;">
+                        <span class="question-badge ${q.type === 'multiple' ? 'badge-multiple' : 'badge-short'}">
+                            ${q.type === 'multiple' ? '객관식' : '주관식'}
+                        </span>
+                        ${q.isMultipleAnswer ? '<span class="question-badge badge-multiple">복수정답</span>' : ''}
+                        <span class="question-badge" style="background: var(--gray-300); color: var(--gray-700);">${q.category}</span>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-sm btn-edit" onclick="editQuestion(${q.id})">수정</button>
+                        <button class="btn-sm btn-delete" onclick="deleteQuestion(${q.id})">삭제</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+    
+    html += '</div>';
+    document.getElementById('contentBody').innerHTML = html;
+}
+
+function editQuestion(id) {
+    const question = allQuestions.find(q => q.id === id);
+    if (!question) return;
+    
+    document.getElementById('contentTitle').textContent = '문제 수정';
+    document.getElementById('contentDescription').textContent = '문제 정보를 수정하세요';
+    
+    uploadedImageBase64 = question.image;
+    
+    const categories = getAllCategories();
+    let categoryOptions = '<option value="">카테고리없음</option>';
+    categories.forEach(cat => {
+        categoryOptions += `<option value="${cat}" ${cat === question.category ? 'selected' : ''}>${cat}</option>`;
+    });
+    
+    let optionsHtml = '';
+    if (question.type === 'multiple') {
+        optionsHtml = question.options.map((opt, idx) => `
+            <div class="option-item">
+                <input type="checkbox" class="correct-checkbox" value="${idx}" ${question.correctAnswers.includes(idx) ? 'checked' : ''}>
+                <label>정답</label>
+                <input type="text" class="option-text-input" value="${opt}" required>
+            </div>
+        `).join('');
+    }
+    
+    document.getElementById('contentBody').innerHTML = `
+        <div class="card">
+            <h3>문제 수정</h3>
+            <form id="editQuestionForm">
+                <input type="hidden" id="editQuestionId" value="${question.id}">
+                
+                <div class="form-group">
+                    <label>문제 제목</label>
+                    <input type="text" id="editQuestionTitle" value="${question.title}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>문제 내용</label>
+                    <textarea id="editQuestionContent" rows="4" required>${question.content}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>이미지 첨부 (선택사항)</label>
+                    <div class="image-upload-area" id="editImageUploadArea">
+                        <div class="image-upload-icon">${ICONS.image}</div>
+                        <div style="font-weight: 500;">이미지를 끌어다 놓거나 클릭하여 선택</div>
+                        <input type="file" id="editQuestionImage" accept="image/*" style="display: none;">
+                    </div>
+                    <div id="editImagePreviewContainer">
+                        ${question.image ? `
+                            <div class="image-preview">
+                                <img src="${question.image}" alt="미리보기">
+                                <button type="button" class="image-preview-remove" onclick="removeEditImage()">${ICONS.close}</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>문제 유형</label>
+                    <select id="editQuestionType" required disabled>
+                        <option value="multiple" ${question.type === 'multiple' ? 'selected' : ''}>객관식 (4지선다)</option>
+                        <option value="short" ${question.type === 'short' ? 'selected' : ''}>주관식</option>
+                    </select>
+                    <p style="color: var(--gray-600); font-size: 13px; margin-top: 5px;">※ 문제 유형은 수정할 수 없습니다</p>
+                </div>
+                
+                ${question.type === 'multiple' ? `
+                    <div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="editIsMultipleAnswer" ${question.isMultipleAnswer ? 'checked' : ''}>
+                            <label for="editIsMultipleAnswer">복수정답 (정답이 2개인 경우)</label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>보기 및 정답 선택</label>
+                            <div id="editOptionsContainer">${optionsHtml}</div>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="form-group">
+                        <label>정답</label>
+                        <input type="text" id="editShortAnswer" value="${question.correctAnswer}" required>
+                    </div>
+                `}
+                
+                <div class="form-group">
+                    <label>카테고리</label>
+                    <select id="editQuestionCategorySelect" onchange="handleEditCategorySelect(this.value)">
+                        ${categoryOptions}
+                        <option value="__new__">+ 새 카테고리 입력</option>
+                    </select>
+                    <input type="text" id="editQuestionCategoryInput" class="hidden" placeholder="새 카테고리 이름" style="margin-top: 10px;">
+                </div>
+                
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">수정 완료</button>
+                    <button type="button" class="btn btn-secondary" onclick="showQuestionList()">취소</button>
+                </div>
+            </form>
+        </div>
+    `;
+    
+    setupEditImageUpload();
+    setupEditQuestionForm();
+}
+
+function handleEditCategorySelect(value) {
+    const input = document.getElementById('editQuestionCategoryInput');
+    if (value === '__new__') {
+        input.classList.remove('hidden');
+        input.focus();
+    } else {
+        input.classList.add('hidden');
+    }
+}
+
+function setupEditImageUpload() {
+    const uploadArea = document.getElementById('editImageUploadArea');
+    const fileInput = document.getElementById('editQuestionImage');
+    
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].type.startsWith('image/')) {
+            handleEditImageUpload(files[0]);
+        }
+    });
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) handleEditImageUpload(e.target.files[0]);
+    });
+}
+
+function handleEditImageUpload(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        uploadedImageBase64 = e.target.result;
+        displayEditImagePreview(uploadedImageBase64);
+    };
+    reader.readAsDataURL(file);
+}
+
+function displayEditImagePreview(base64) {
+    document.getElementById('editImagePreviewContainer').innerHTML = `
+        <div class="image-preview">
+            <img src="${base64}" alt="미리보기">
+            <button type="button" class="image-preview-remove" onclick="removeEditImage()">${ICONS.close}</button>
+        </div>
+    `;
+}
+
+function removeEditImage() {
+    uploadedImageBase64 = null;
+    document.getElementById('editImagePreviewContainer').innerHTML = '';
+    const fileInput = document.getElementById('editQuestionImage');
+    if (fileInput) fileInput.value = '';
+}
+
+function setupEditQuestionForm() {
+    const form = document.getElementById('editQuestionForm');
+    const isMultipleAnswerCheckbox = document.getElementById('editIsMultipleAnswer');
+    
+    if (isMultipleAnswerCheckbox) {
+        document.querySelectorAll('.correct-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', (e) => {
+                const checkedCount = document.querySelectorAll('.correct-checkbox:checked').length;
+                const isMultiple = isMultipleAnswerCheckbox.checked;
+                
+                if (!isMultiple && checkedCount > 1) {
+                    e.target.checked = false;
+                    alert('단일정답 모드에서는 하나만 선택할 수 있습니다.');
+                } else if (isMultiple && checkedCount > 2) {
+                    e.target.checked = false;
+                    alert('최대 2개까지 선택할 수 있습니다.');
+                }
+            });
+        });
+    }
+    
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const id = parseInt(document.getElementById('editQuestionId').value);
+        const question = allQuestions.find(q => q.id === id);
+        
+        if (!question) {
+            alert('문제를 찾을 수 없습니다');
+            return;
+        }
+        
+        question.title = document.getElementById('editQuestionTitle').value;
+        question.content = document.getElementById('editQuestionContent').value;
+        question.image = uploadedImageBase64;
+        
+        const categorySelect = document.getElementById('editQuestionCategorySelect');
+        const categoryInput = document.getElementById('editQuestionCategoryInput');
+        
+        if (categorySelect.value === '__new__') {
+            question.category = categoryInput.value.trim() || '카테고리없음';
+        } else {
+            question.category = categorySelect.value || '카테고리없음';
+        }
+        
+        if (question.type === 'multiple') {
+            const isMultipleAnswer = document.getElementById('editIsMultipleAnswer').checked;
+            const options = Array.from(document.querySelectorAll('#editOptionsContainer .option-text-input')).map(input => input.value);
+            const correctAnswers = Array.from(document.querySelectorAll('#editOptionsContainer .correct-checkbox:checked')).map(cb => parseInt(cb.value));
+            
+            if (correctAnswers.length === 0) {
+                alert('정답을 선택해주세요');
+                return;
+            }
+            
+            if (isMultipleAnswer && correctAnswers.length !== 2) {
+                alert('복수정답은 정확히 2개를 선택해야 합니다');
+                return;
+            }
+            
+            if (!isMultipleAnswer && correctAnswers.length !== 1) {
+                alert('단일정답은 1개만 선택해야 합니다');
+                return;
+            }
+            
+            question.options = options;
+            question.correctAnswers = correctAnswers;
+            question.isMultipleAnswer = isMultipleAnswer;
+        } else {
+            const answer = document.getElementById('editShortAnswer').value;
+            if (!answer) {
+                alert('정답을 입력해주세요');
+                return;
+            }
+            question.correctAnswer = answer;
+        }
+        
+        saveData();
+        alert('문제가 수정되었습니다!');
+        createMenu();
+        showQuestionList();
+    });
+}
+
+async function deleteQuestion(id) {
+    if (confirm('이 문제를 삭제하시겠습니까?')) {
+        try {
+            // Firebase에서 삭제
+            await db.collection('questions').doc(id).delete();
+            
+            // 로컬 배열에서도 제거
+            allQuestions = allQuestions.filter(q => q.id !== id);
+            
+            createMenu();
+            showQuestionList();
+        } catch (error) {
+            console.error('❌ 문제 삭제 실패:', error);
+            alert('문제 삭제에 실패했습니다');
+        }
+    }
+}
+
+// 채점하기
+function showGrading() {
+    document.getElementById('contentTitle').textContent = '채점하기';
+    document.getElementById('contentDescription').textContent = '답안 채점 (객관식 자동, 주관식 수동)';
+    
+    const pendingGrades = [];
+    
+    allResults.forEach(result => {
+        const user = allUsers.find(u => u.id === result.userId);
+        const userName = user ? user.username : '알 수 없음';
+        
+        result.answers.forEach((answer, idx) => {
+            const question = allQuestions.find(q => q.id === answer.questionId);
+            if (question && answer.isCorrect === null) {
+                pendingGrades.push({
+                    resultId: result.id,
+                    answerIndex: idx,
+                    result: result,
+                    answer: answer,
+                    question: question,
+                    userName: userName
+                });
+            }
+        });
+    });
+    
+    let html = '';
+    
+    if (pendingGrades.length === 0) {
+        html = '<div class="empty-state"><div class="empty-state-icon">' + ICONS.check + '</div><p>채점할 답안이 없습니다</p></div>';
+    } else {
+        html = '<div style="display: grid; gap: 16px;">';
+        pendingGrades.forEach((item) => {
+            html += `<div class="card">`;
+            
+            // 시험 정보
+            html += `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h4 style="font-size: 16px; font-weight: 600; margin: 0;">${item.question.title}</h4>
+                    <span style="padding: 4px 12px; background: ${item.question.type === 'multiple' ? 'var(--primary-light)' : 'var(--secondary-light)'}; color: ${item.question.type === 'multiple' ? 'var(--primary)' : 'var(--secondary)'}; border-radius: 12px; font-size: 12px; font-weight: 600;">
+                        ${item.question.type === 'multiple' ? '객관식' : '주관식'}
+                    </span>
+                </div>
+            `;
+            
+            html += `
+                <p style="margin: 8px 0; color: var(--gray-600); font-size: 14px;">
+                    <strong>학습자:</strong> ${item.userName} | 
+                    <strong>시험:</strong> ${item.result.examName} | 
+                    <strong>제출일:</strong> ${new Date(item.result.submittedAt).toLocaleString('ko-KR')}
+                </p>
+            `;
+            
+            // 이미지
+            if (item.question.image) {
+                html += `<img src="${item.question.image}" style="max-width: 100%; max-height: 500px; object-fit: contain; border-radius: var(--radius-md); margin: 15px 0; box-shadow: var(--shadow-md);">`;
+            }
+            
+            // 문제 내용
+            html += `<p style="margin: 15px 0; line-height: 1.7;"><strong>문제:</strong> ${item.question.content}</p>`;
+            
+            // 객관식
+            if (item.question.type === 'multiple') {
+                const userAnswers = item.answer.userAnswer;
+                const correctAnswers = item.question.correctAnswers;
+                
+                html += `
+                    <div style="background: var(--gray-200); padding: 16px; border-radius: var(--radius-md); margin: 15px 0;">
+                        <p style="font-weight: 600; margin-bottom: 8px;">학습자 답변:</p>
+                        ${userAnswers.map(idx => `<p>• ${item.question.options[idx]}</p>`).join('')}
+                    </div>
+                    
+                    <div style="background: var(--secondary-light); padding: 16px; border-radius: var(--radius-md); margin: 15px 0; border: 1px solid var(--secondary);">
+                        <p style="font-weight: 600; margin-bottom: 8px; color: var(--secondary);">정답:</p>
+                        ${correctAnswers.map(idx => `<p style="color: var(--secondary);">• ${item.question.options[idx]}</p>`).join('')}
+                    </div>
+                `;
+            }
+            // 주관식
+            else {
+                const userAnswer = item.answer.userAnswer;
+                const correctAnswer = item.question.correctAnswer;
+                
+                html += `
+                    <div style="background: var(--gray-200); padding: 16px; border-radius: var(--radius-md); margin: 15px 0;">
+                        <p style="font-weight: 600; margin-bottom: 8px;">학습자 답변:</p>
+                        <p style="font-size: 16px; color: var(--gray-800);">${userAnswer || '(답변 없음)'}</p>
+                    </div>
+                    
+                    <div style="background: var(--secondary-light); padding: 16px; border-radius: var(--radius-md); margin: 15px 0; border: 1px solid var(--secondary);">
+                        <p style="font-weight: 600; margin-bottom: 8px; color: var(--secondary);">정답:</p>
+                        <p style="font-size: 16px; color: var(--secondary);">${correctAnswer}</p>
+                    </div>
+                `;
+            }
+            
+            html += `
+                <div class="btn-group">
+                    <button class="btn-sm btn-success" onclick="gradeAnswer(${item.resultId}, ${item.answerIndex}, true)">정답 처리</button>
+                    <button class="btn-sm btn-delete" onclick="gradeAnswer(${item.resultId}, ${item.answerIndex}, false)">오답 처리</button>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+    }
+    
+    document.getElementById('contentBody').innerHTML = html;
+}
+
+async function gradeAnswer(resultId, answerIndex, isCorrect) {
+    const result = allResults.find(r => r.id === resultId);
+    if (result) {
+        result.answers[answerIndex].isCorrect = isCorrect;
+        
+        const correctCount = result.answers.filter(a => a.isCorrect === true).length;
+        result.score = Math.round((correctCount / result.answers.length) * 100);
+        result.correctCount = correctCount;
+        
+        try {
+            // Firebase 업데이트
+            await db.collection('results').doc(resultId).update({
+                answers: result.answers,
+                score: result.score,
+                correctCount: result.correctCount
+            });
+            
+            alert(`${isCorrect ? '정답' : '오답'} 처리되었습니다!`);
+            showGrading();
+        } catch (error) {
+            console.error('❌ 채점 업데이트 실패:', error);
+            alert('채점 업데이트에 실패했습니다');
+        }
+    }
+}
+
+// 카테고리 관리
+function showCategoryManagement() {
+    document.getElementById('contentTitle').textContent = '카테고리 관리';
+    document.getElementById('contentDescription').textContent = '카테고리 목록 및 관리';
+    
+    const categories = getAllCategories();
+    
+    let html = '<div class="card"><h3>전체 카테고리</h3>';
+    
+    if (categories.length === 0) {
+        html += '<div class="empty-state"><div class="empty-state-icon">' + ICONS.folder + '</div><p>등록된 카테고리가 없습니다</p></div>';
+    } else {
+        html += '<div class="table-container"><table><thead><tr><th>카테고리명</th><th>문제 수</th><th>관리</th></tr></thead><tbody>';
+        
+        categories.forEach(cat => {
+            const count = allQuestions.filter(q => q.category === cat).length;
+            html += `
+                <tr>
+                    <td><strong>${cat}</strong></td>
+                    <td>${count}개</td>
+                    <td>
+                        <button class="btn-sm btn-edit" onclick="editCategory('${cat}')">수정</button>
+                        <button class="btn-sm btn-delete" onclick="deleteCategory('${cat}')">삭제</button>
+                    </td>
+                </tr>
+            `;
+        });
+        
+        html += '</tbody></table></div>';
+    }
+    
+    html += '</div>';
+    
+    document.getElementById('contentBody').innerHTML = html;
+}
+
+async function editCategory(oldCategoryName) {
+    const newCategoryName = prompt('새 카테고리명을 입력하세요:', oldCategoryName);
+    
+    if (!newCategoryName || newCategoryName.trim() === '') {
+        return;
+    }
+    
+    const trimmedName = newCategoryName.trim();
+    
+    if (trimmedName === oldCategoryName) {
+        alert('동일한 카테고리명입니다');
+        return;
+    }
+    
+    if (trimmedName === '카테고리없음') {
+        alert('"카테고리없음"은 사용할 수 없습니다');
+        return;
+    }
+    
+    const categories = getAllCategories();
+    if (categories.includes(trimmedName)) {
+        alert('이미 존재하는 카테고리명입니다');
+        return;
+    }
+    
+    const count = allQuestions.filter(q => q.category === oldCategoryName).length;
+    
+    if (confirm(`"${oldCategoryName}"을 "${trimmedName}"으로 변경하시겠습니까?\n\n${count}개 문제의 카테고리가 변경됩니다.`)) {
+        try {
+            // Firebase에서 해당 카테고리의 모든 문제 업데이트
+            const batch = db.batch();
+            const questionsToUpdate = allQuestions.filter(q => q.category === oldCategoryName);
+            
+            questionsToUpdate.forEach(q => {
+                const questionRef = db.collection('questions').doc(q.id);
+                batch.update(questionRef, { category: trimmedName });
+                // 로컬 배열도 업데이트
+                q.category = trimmedName;
+            });
+            
+            await batch.commit();
+            
+            createMenu();
+            alert('카테고리가 수정되었습니다!');
+            showCategoryManagement();
+        } catch (error) {
+            console.error('❌ 카테고리 수정 실패:', error);
+            alert('카테고리 수정에 실패했습니다');
+        }
+    }
+}
+
+async function deleteCategory(categoryName) {
+    const count = allQuestions.filter(q => q.category === categoryName).length;
+    
+    if (!confirm(`"${categoryName}" 카테고리를 삭제하시겠습니까?\n\n이 카테고리에 속한 ${count}개 문제는 "카테고리없음"으로 변경됩니다.`)) {
+        return;
+    }
+    
+    try {
+        // 해당 카테고리의 모든 문제 업데이트
+        const batch = db.batch();
+        const questionsToUpdate = allQuestions.filter(q => q.category === categoryName);
+        
+        questionsToUpdate.forEach(q => {
+            const questionRef = db.collection('questions').doc(q.id);
+            batch.update(questionRef, { category: '카테고리없음' });
+            // 로컬 배열도 업데이트
+            q.category = '카테고리없음';
+        });
+        
+        await batch.commit();
+        
+        createMenu();
+        alert('카테고리가 삭제되었습니다!');
+        showCategoryManagement();
+    } catch (error) {
+        console.error('❌ 카테고리 삭제 실패:', error);
+        alert('카테고리 삭제에 실패했습니다');
+    }
+}
+
+// 회원 관리
+function showUserManagement() {
+    document.getElementById('contentTitle').textContent = '회원 관리';
+    document.getElementById('contentDescription').textContent = '회원 정보 조회 및 관리';
+    
+    let html = `
+        <div class="card">
+            <h3>신규 회원 등록</h3>
+            <form id="adminCreateUserForm">
+                <div class="form-group">
+                    <label>아이디</label>
+                    <input type="text" id="newUserId" required>
+                </div>
+                <div class="form-group">
+                    <label>비밀번호</label>
+                    <input type="password" id="newUserPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>계정 유형</label>
+                    <select id="newUserRole" required>
+                        <option value="learner">학습자</option>
+                        <option value="admin">관리자</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">회원 등록</button>
+            </form>
+        </div>
+        
+        <div class="card" style="margin-top: 20px;">
+            <h3>전체 회원 목록</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>아이디</th>
+                            <th>역할</th>
+                            <th>가입일</th>
+                            <th>관리</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+    `;
+    
+    allUsers.forEach(user => {
+        const isCurrentUser = user.uid === currentUser.uid;
+        const createdAt = user.createdAt && user.createdAt.toDate ? user.createdAt.toDate().toLocaleDateString('ko-KR') : '알 수 없음';
+        html += `
+            <tr>
+                <td>${user.username}</td>
+                <td>${user.role === 'admin' ? '관리자' : '학습자'}</td>
+                <td>${createdAt}</td>
+                <td>
+                    <button class="btn-sm btn-edit" onclick="editUser('${user.uid}')">수정</button>
+                    <button class="btn-sm btn-delete" onclick="deleteUser('${user.uid}')">삭제</button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += `
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('contentBody').innerHTML = html;
+    
+    document.getElementById('adminCreateUserForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const username = document.getElementById('newUserId').value;
+        const password = document.getElementById('newUserPassword').value;
+        const role = document.getElementById('newUserRole').value;
+        
+        try {
+            // 중복 체크
+            const usersSnapshot = await db.collection('users').where('username', '==', username).get();
+            if (!usersSnapshot.empty) {
+                alert('이미 존재하는 아이디입니다');
+                return;
+            }
+            
+            // Firebase Authentication 계정 생성
+            const email = `${username}@example.com`;
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            
+            // Firestore에 사용자 정보 저장
+            await db.collection('users').doc(userCredential.user.uid).set({
+                username,
+                email,
+                role,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            
+            alert('회원이 등록되었습니다!');
+            await loadData(); // 사용자 목록 새로고침
+            showUserManagement();
+        } catch (error) {
+            console.error('❌ 회원 등록 실패:', error);
+            if (error.code === 'auth/email-already-in-use') {
+                alert('이미 존재하는 아이디입니다');
+            } else if (error.code === 'auth/weak-password') {
+                alert('비밀번호는 최소 6자 이상이어야 합니다');
+            } else {
+                alert('회원 등록에 실패했습니다');
+            }
+        }
+    });
+}
+
+async function editUser(userUid) {
+    const user = allUsers.find(u => u.uid === userUid);
+    if (!user) return;
+    
+    const newPassword = prompt('새 비밀번호를 입력하세요 (취소하면 변경하지 않음):');
+    const newRole = confirm('역할을 변경하시겠습니까?\n확인: 관리자 ↔ 학습자 변경\n취소: 유지');
+    
+    try {
+        const updates = {};
+        
+        if (newRole) {
+            const updatedRole = user.role === 'admin' ? 'learner' : 'admin';
+            updates.role = updatedRole;
+            user.role = updatedRole;
+        }
+        
+        // Firestore 업데이트
+        if (Object.keys(updates).length > 0) {
+            await db.collection('users').doc(userUid).update(updates);
+        }
+        
+        // 비밀번호 변경은 Firebase Admin SDK가 필요해서 직접 불가
+        // 사용자가 직접 변경하도록 안내
+        if (newPassword) {
+            alert('비밀번호 변경은 해당 사용자가 로그인 후 직접 변경해야 합니다.');
+        } else {
+            alert('회원 정보가 수정되었습니다!');
+        }
+        
+        showUserManagement();
+    } catch (error) {
+        console.error('❌ 회원 수정 실패:', error);
+        alert('회원 정보 수정에 실패했습니다');
+    }
+}
+
+async function deleteUser(userUid) {
+    const user = allUsers.find(u => u.uid === userUid);
+    
+    if (!user) {
+        alert('사용자를 찾을 수 없습니다');
+        return;
+    }
+    
+    if (confirm(`"${user.username}" 회원을 삭제하시겠습니까?`)) {
+        try {
+            // Firestore에서 삭제
+            await db.collection('users').doc(userUid).delete();
+            
+            // 로컬 배열에서도 제거
+            allUsers = allUsers.filter(u => u.uid !== userUid);
+            
+            alert('회원이 삭제되었습니다!');
+            showUserManagement();
+        } catch (error) {
+            console.error('❌ 회원 삭제 실패:', error);
+            alert('회원 삭제에 실패했습니다');
+        }
+    }
+}
+
+// 전역 함수 등록 (window 객체에 명시적으로 등록)
+console.log('🔥 전역 함수 등록 시작');
+window.showRandomLearning = showRandomLearning;
+window.showFullExamOptions = showFullExamOptions;
+window.showMyScores = showMyScores;
+window.showCategoryOptions = showCategoryOptions;
+window.showCreateQuestion = showCreateQuestion;
+window.showQuestionList = showQuestionList;
+window.showGrading = showGrading;
+window.showCategoryManagement = showCategoryManagement;
+window.showUserManagement = showUserManagement;
+window.proceedFullExam = proceedFullExam;
+window.proceedCategory = proceedCategory;
+window.proceedCategoryExam = proceedCategoryExam;
+window.closeModal = closeModal;
+window.startTimedExam = startTimedExam;
+window.showTimedExamQuestion = showTimedExamQuestion;
+window.submitTimedExamAnswer = submitTimedExamAnswer;
+window.submitTimedExam = submitTimedExam;
+window.startCountExam = startCountExam;
+window.showCountExamQuestion = showCountExamQuestion;
+window.submitCountExamAnswer = submitCountExamAnswer;
+window.submitCountExam = submitCountExam;
+window.submitLearningAnswer = submitLearningAnswer;
+window.nextLearningQuestion = nextLearningQuestion;
+window.editQuestion = editQuestion;
+window.deleteQuestion = deleteQuestion;
+window.deleteCategory = deleteCategory;
+window.editCategory = editCategory;
+window.editUser = editUser;
+window.deleteUser = deleteUser;
+window.showCategoryLearning = showCategoryLearning;
+window.showRandomLearningFromCategory = showRandomLearningFromCategory;
+window.showCategoryExamOptions = showCategoryExamOptions;
+window.startExam = startExam;
+window.submitExam = submitExam;
+window.removeImage = removeImage;
+window.handleCategorySelect = handleCategorySelect;
+window.toggleQuestionTypeFields = toggleQuestionTypeFields;
+window.gradeAnswer = gradeAnswer;
+window.handleCorrectCheckboxChange = handleCorrectCheckboxChange;
+window.handleCreateQuestionSubmit = handleCreateQuestionSubmit;
+
+console.log('✅ 전역 함수 등록 완료');
+console.log('🔍 showRandomLearning:', typeof window.showRandomLearning);
+console.log('🔍 showFullExamOptions:', typeof window.showFullExamOptions);
+console.log('🔍 showMyScores:', typeof window.showMyScores);
+
+// 앱 시작
+// 테스트 데이터 자동 생성
+if (!localStorage.getItem('users')) {
+    localStorage.setItem('users', JSON.stringify([
+        {id: Date.now(), username: 'admin', password: '1234', role: 'admin', createdAt: new Date().toISOString()},
+        {id: Date.now()+1, username: 'test', password: '1234', role: 'learner', createdAt: new Date().toISOString()}
+    ]));
+}
+if (!localStorage.getItem('questions')) {
+    localStorage.setItem('questions', JSON.stringify([
+        {
+            id: Date.now(),
+            title: 'JavaScript 기초',
+            content: 'var, let, const 중 재할당이 불가능한 것은?',
+            type: 'multiple',
+            category: 'JavaScript',
+            options: ['var', 'let', 'const', '모두 가능'],
+            correctAnswers: [2],
+            isMultipleAnswer: false,
+            image: null,
+            createdAt: new Date().toISOString(),
+            createdBy: 'admin'
+        }
+    ]));
+}
+
+console.log('🚀 init() 호출');
+init();
+</script>
+
+</body>
+</html>
